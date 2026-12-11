@@ -271,3 +271,20 @@ def test_nk83_ten_vai_co_dau_phay_khong_chon_duoc_va_ghi_bi_tra_400(may):  # noq
                                                    "ky_nang": [], "doi_tuong": {}, "ngoai_le": [], "model": ""})
     assert st == 400 and r["loi"] == "tên vai không được có dấu phẩy", (st, r)
     assert (g / "the" / "G1.md").read_bytes() == truoc
+
+
+def test_0103_thanh_vien_bo_nick_bot_giu_tin_thu():  # (không cần fixture may)
+    """NK-0103: thanh_vien bỏ uid nick bot khỏi danh sách chọn vai, GIỮ uid "thu-may" (tin thử máy); bot_uid rỗng/None thì không lọc."""
+    import types
+    BOT = "7" * 19
+    ds = [{"id": BOT, "displayName": "Nick bot"}, {"id": "thu-may", "displayName": "Tin thử"}, {"id": UID_A, "displayName": "Chị A"}]
+
+    app = types.SimpleNamespace(bot_uid=BOT, ho_so_nhom=lambda th: json.dumps(ds))
+    ra, map_ = the_vai.thanh_vien(app, "G1")
+    assert BOT not in map_.values() and "Nick bot" not in [t["ten"] for t in ra]
+    assert "thu-may" in map_.values() and UID_A in map_.values() and len(ra) == 2
+
+    for trong in (None, ""):  # chưa đăng nhập: không lọc gì
+        app = types.SimpleNamespace(bot_uid=trong, ho_so_nhom=lambda th: json.dumps(ds))
+        ra, map_ = the_vai.thanh_vien(app, "G1")
+        assert len(ra) == 3 and set(map_.values()) == {BOT, "thu-may", UID_A}

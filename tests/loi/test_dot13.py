@@ -44,7 +44,7 @@ def test_13_1_mot_nguon_so_ban_va_tai_lieu_co_lich_su():
     assert co == ["zalobot/__init__.py"]
     for ten in ("README.md", "CAI-DAT.md"):
         muc = (GOC / ten).read_text(encoding="utf-8").split("## Lịch sử phiên bản")[1].split("\n## ")[0]
-        assert re.findall(r"(?m)^\| v([\d.]+) \|", muc) == [__version__, "0.10.1", "0.10.0", "0.9.0", "0.8.0", "0.7.0", "0.6.0", "0.5.0", "0.4.1", "0.4.0", "0.3.0", "0.2.1", "0.2.0", "0.1.0"], ten
+        assert re.findall(r"(?m)^\| v([\d.]+) \|", muc) == [__version__, "0.10.2", "0.10.1", "0.10.0", "0.9.0", "0.8.0", "0.7.0", "0.6.0", "0.5.0", "0.4.1", "0.4.0", "0.3.0", "0.2.1", "0.2.0", "0.1.0"], ten
         assert "--phien-ban" in muc
         so = [tuple(int(x) for x in v.split(".")) for v in re.findall(r"(?m)^\| v([\d.]+) \|", muc)]
         assert so == sorted(so, reverse=True) and (0, 10, 0) > (0, 9, 0), ten  # so theo số, không theo chữ (mười mới hơn chín)

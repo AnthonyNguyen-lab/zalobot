@@ -122,6 +122,7 @@ Số bản dạng v0.X.Y: đợt thêm tính năng tăng X, đợt chỉ sửa l
 
 | Bản | Ngày | Thay đổi chính |
 |---|---|---|
+| v0.10.3 | 11/12/2026 | Sửa lỗi màn Thẻ vai: mục Thành viên không còn liệt kê nick bot; vẫn giữ Tin thử (máy) để đo vai. |
 | v0.10.2 | 11/12/2026 | Làm sạch: bỏ chuỗi lấy từ dữ liệu thật (mã nhóm, tên nhóm, tên máy) khỏi test và chú thích. Không đổi cách bot chạy. |
 | v0.10.1 | 11/12/2026 | Sửa lỗi: tin thử không `--gui` không còn làm thật thao tác trên Zalo (thả cảm xúc, thu hồi, bình chọn, đổi tên nhóm, thêm/xoá thành viên, ghi chú, ghim, kết bạn) và không đặt/xoá hẹn thật. Hoàn tác tuỳ biến không mất dữ liệu khi lỗi giữa chừng: chép bản chụp ra thư mục tạm rồi mới hoán đổi, lui không trọn thì giữ thư mục tạm và báo đường dẫn. |
 | v0.10.0 | 11/12/2026 | Trợ lý ở ô chat web có toàn quyền máy (Bash, sửa mọi tệp, mạng), bật mặc định, tắt ở màn Cài đặt; làm việc trong thư mục tuy-bien/, chụp tuy-bien/ và luat/ trước mỗi lô để Hoàn tác; sửa giao diện bằng tuy-bien/web/ (trang phục vụ tệp này trước bản gốc); `run.py --khoi-phuc` dời giao diện tuỳ biến đi khi hỏng. Lô Zalo không đổi quyền. Bỏ font đóng gói Be Vietnam Pro (dùng font hệ thống). |

@@ -102,7 +102,10 @@ def tach(chu, ch):
 
 
 def thanh_vien(app, thread):
-    """[{k, ten, che}] từ group_members_info; Zalo lỗi hay không có hàm thì []. Kèm map k -> uid (chỉ trong máy)."""
+    """[{k, ten, che}] từ group_members_info; Zalo lỗi hay không có hàm thì []. Kèm map k -> uid (chỉ trong máy).
+
+    NK-0103: bỏ uid của chính nick bot (tin bot gửi trong thread cũng nằm trong bảng tin với uid = bot_uid) để màn Thẻ vai
+    không liệt kê nick bot như một thành viên; uid "thu-may" (tin thử máy) GIỮ để còn đo vai. bot_uid rỗng/chưa đăng nhập thì không lọc."""
     try:
         ds = json.loads(app.ho_so_nhom(thread))
     except Exception:  # noqa: BLE001 - không có thành viên thì vẫn sửa được các ô khác
@@ -110,7 +113,7 @@ def thanh_vien(app, thread):
     ra, map_ = [], {}
     for p in ds:
         u = str(p.get("id") or "")
-        if not u:
+        if not u or u == str(getattr(app, "bot_uid", "") or ""):  # NK-0103: nick bot không phải thành viên để chọn vai
             continue
         k = khoa_tv(u)
         map_[k] = u
