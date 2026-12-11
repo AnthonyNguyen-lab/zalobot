@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+phieu/anh-*/
+phieu/nguoi-thu-*/du-lieu/
+.DS_Store

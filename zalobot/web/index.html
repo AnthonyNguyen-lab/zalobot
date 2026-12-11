@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="vi" class="dang-nap">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZaloBot</title>
+<style>.dang-nap body>*{visibility:hidden}.dang-nap body::before{content:"Đang tải…";position:fixed;top:40%;width:100%;text-align:center;font:15px sans-serif;color:#667085}</style>
+<link rel="stylesheet" href="/vendor/xterm.css?v=6.0.0">
+<script>/* Giao diện: tự động theo máy (macOS = kính mờ, còn lại = phẳng kiểu Zalo); chọn tay ở Cài đặt, nhớ trong trình duyệt. */
+(function () { var g = ""; try { g = localStorage.getItem("giao_dien") || ""; } catch (e) {}
+  var mac = /Mac/i.test(navigator.platform || navigator.userAgent);
+  if (g === "mac" || (g !== "win" && mac)) document.documentElement.classList.add("kinh"); })();</script>
+</head>
+<body>
+<!-- Khung kiểu Zalo: thanh icon trái (phân hệ khai trong mảng PHAN_HE ở app.js), rê chuột hiện thẻ thông tin.
+     Phần nhiều mục (Kết nối, Cài lần đầu) mở trong màn phụ "Cài đặt". -->
+<aside id="sidebar">
+  <span class="sb-o" id="sb-nick" tabindex="0" data-the="nick"><span class="av sb-av" id="sb-av">Z<i class="cham" id="sb-zalo"></i></span></span>
+  <nav id="menu" aria-label="Phân hệ"></nav>
+  <div class="sb-day">
+    <button class="sb-o" id="sb-chat" hidden data-the="chat" aria-label="Trò chuyện với agent" aria-controls="chat-agent" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg></button>
+    <a class="sb-o" id="sb-cai" href="#ketnoi" data-the="caidat" aria-label="Cài đặt"><svg viewBox="0 0 24 24" aria-hidden="true" id="ic-cai"></svg></a>
+    <small class="sb-ban" id="sb-ban"></small>
+    <hr class="sb-gach">
+      <button class="sb-o sb-dung" id="sb-nut-dung" data-the="dung" aria-label="Dừng khẩn cấp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></button>
+    <button class="sb-o sb-lai" id="sb-nut-lai" data-the="lai" aria-label="Chạy lại" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+  </div>
+</aside>
+<!-- Ô chat với agent: admin đổi cấu hình bằng lời. Panel phải, mở thì vùng chính chừa lề. Nút chỉ hiện khi bot có GET /api/agent. -->
+<aside id="chat-agent" hidden aria-label="Trò chuyện với agent">
+  <div id="ca-keo" role="separator" aria-orientation="vertical" tabindex="0" title="Kéo để đổi độ rộng khung chat"></div>
+  <div class="ca-dau"><span class="av ca-av">AI</span><div class="ca-ten"><b>Trợ lý cấu hình</b><span class="hint" id="ca-tt">Nhắn để đổi cấu hình</span></div>
+    <button class="mp-dong" id="ca-dong" type="button" aria-label="Đóng">×</button></div>
+  <div class="ca-tab" role="tablist"><button type="button" class="on" data-ca-tab="tro-chuyen">Trò chuyện</button>
+    <button type="button" data-ca-tab="lich-su">Lịch sử thay đổi</button></div>
+  <div class="ca-than" id="ca-than">
+    <div class="tt-man" id="ca-man"></div>
+    <div id="ca-tin"></div>
+    <div class="ca-goi-y" id="ca-goi-y" hidden></div>
+    <div class="ca-cho" id="ca-cho" hidden><i></i><i></i><i></i> Agent đang làm…</div>
+  </div>
+  <div class="ca-than" id="ca-ls" hidden><div class="tt-man" id="ca-ls-man"></div><div id="ca-ls-ds"></div></div>
+  <form class="ca-go" id="ca-go">
+    <textarea id="ca-o" rows="1" maxlength="2000" placeholder="Vd: tắt phiên nhóm Đội bóng"></textarea>
+    <button class="btn pri" type="submit" id="ca-gui" aria-label="Gửi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>
+  </form>
+  <p class="ca-luu-y">Enter gửi · Shift+Enter xuống dòng. Đổi admin và Toàn quyền máy chỉ làm tay.</p>
+</aside>
+<div id="the-noi" role="tooltip" hidden><b></b><div></div></div>
+<main id="chinh">
+  <div class="banner bad" id="bot-dung" hidden>Bot đang dừng khẩn cấp: không đọc, không trả lời ai.</div>
+  <div class="banner bad" id="mat-bot" hidden>Không kết nối được với bot. Kiểm tra bot còn chạy không; trang tự thử lại mỗi 5 giây.</div>
+
+
+<!-- ===== Nhóm: kiểu Zalo Web (danh sách trái, thẻ phân vai phải) ===== -->
+<section id="nhom" hidden>
+  <div class="zl">
+    <div class="zl-trai card" data-khoi="N1">
+      <input data-phan="tim" id="n1-tim" placeholder="🔍 Tìm nhóm" maxlength="60" type="search">
+      <select data-phan="loc" id="n1-loc" class="chip-loc"><option value="tat_ca">Tất cả</option><option value="dang_nghe">Đang nghe</option>
+        <option value="chua_nghe">Chưa nghe</option><option value="rieng">Chat riêng</option></select>
+      <div class="tt-man" data-tt></div>
+      <div class="hint" id="n8-rieng" hidden>Thẻ chung cho mọi chat riêng
+        <select id="n8-rieng-the" class="chip-loc"></select><div class="bad" id="n8-rieng-loi" hidden></div></div>
+      <div data-phan="danh-sach" id="n1-ds"></div>
+    </div>
+    <div class="zl-phai">
+      <div class="card rong" id="ct-rong">← Chọn một nhóm</div>
+      <div id="chitiet" hidden>
+        <h2 class="ct-ten-hep" id="ct-ten"></h2>
+        <div class="card the-dau" data-khoi="N3">
+          <div class="the-nut" data-khoi="N2">
+            <label class="cong-tac" title="Bot nghe nơi này"><input type="checkbox" data-phan="nghe" id="n2-nghe"><i></i><span>Nghe</span></label>
+            <label class="cong-tac" title="Bật/tắt phiên trả lời ở nơi này"><input type="checkbox" data-phan="tat-bat-phien" id="n3-phien"><i></i><span data-phan="trang-thai" id="n3-tt"></span></label>
+            <span class="hint" id="n3-xu"></span>
+          </div>
+          <div class="the-nut">
+            <button class="btn sm" data-phan="lam-moi" id="n3-moi" title="Bot quên cuộc trò chuyện cũ ở nơi này">Làm mới trí nhớ</button>
+            <button class="btn sm" id="n7-mo" hidden>Xem trực tiếp</button>
+            <button class="btn sm" id="n7-dong" hidden>Đóng xem trực tiếp</button>
+          </div>
+          <p class="hint n7-nhac" id="n7-nhac" hidden>Phiên này cho phép Claude tin cậy thư mục nhóm, ghi vào ~/.claude.json như AGS.</p>
+        </div>
+        <div id="n7-man" hidden></div>
+
+        <div class="card the-muc" id="n10-tm">
+          <div class="muc-dau muc-mot-dong"><h3>Thư mục nhóm</h3><div class="hint" id="n10-ten"></div><button class="btn sm" type="button" id="n10-mo">Mở thư mục nhóm</button></div>
+        </div>
+
+        <details class="card the-muc" id="n9-doc" open>
+          <summary><h3 style="display:inline">Bot đang đọc gì</h3></summary>
+          <div id="n9-tt" class="hint"></div>
+          <div class="hint bad" id="n9-loi" hidden></div><div class="hint warn" id="n9-cb" hidden></div>
+          <div class="row gon"><button class="btn sm" type="button" id="n9-toan">Xem toàn văn</button></div>
+          <div class="lu-nd n9-van" id="n9-van" hidden></div>
+        </details>
+
+        <form class="card the-muc" id="f-vai">
+          <div class="muc-dau"><h3>Thẻ vai của bot</h3></div>
+          <div class="hint" id="tv-tep"></div>
+          <div class="khoi">
+            <div class="khoi-dau"><span class="so">1</span><h3>Bot là ai</h3></div>
+            <div class="khoi-than">
+              <div class="truong tv-the" data-khoi="N4"><label for="tv-vai">Vai</label><div><div class="tv-ds" id="tv-vai-ds"></div><select data-phan="vai" id="tv-vai" class="chip-loc vua"></select></div></div>
+              <div class="truong tv-the"><label>Năng lực</label><div><div class="tv-ds" id="tv-nl"></div><select class="chip-loc vua" id="tv-nl-them"></select></div></div>
+              <div class="truong tv-the"><label>Kỹ năng</label><div><div class="tv-ds" id="tv-kn"></div><select class="chip-loc vua" id="tv-kn-them"></select></div></div>
+            </div>
+          </div>
+          <div class="khoi tv-the">
+            <div class="khoi-dau"><span class="so">2</span><h3>Nói với ai</h3></div>
+            <div class="khoi-than khoi-dt"><div id="tv-dt"></div>
+              <div class="row gon"><button class="btn sm mo" type="button" id="tv-dt-ai">✦ Nhờ agent đề xuất vai</button></div></div>
+          </div>
+          <div class="khoi">
+            <div class="khoi-dau"><span class="so">3</span><h3>Làm gì, tránh gì</h3></div>
+            <div class="khoi-than">
+              <div class="truong tv-the"><label for="tv-qt">Chạy quy trình<span class="goi-y">mỗi dòng một việc</span></label><div><textarea id="tv-qt" rows="3" maxlength="4000"></textarea></div></div>
+              <div class="truong tv-the"><label>Ngoại lệ riêng</label><div><div id="tv-ng" class="ng-ds"></div>
+                <div class="row gon"><input id="tv-ng-moi" maxlength="300" placeholder="Thêm một ngoại lệ…" title="Máy tự thêm: người viết · ngày">
+                <button class="btn sm" type="button" id="tv-ng-them">Thêm</button>
+                <button class="btn sm mo" type="button" id="tv-ng-ai">✦ Nhờ agent điền</button></div></div></div>
+              <div class="truong" data-khoi="N6"><label for="n6-cn">Cách nói</label><div>
+                <select data-phan="cach-noi" id="n6-cn" class="vua"><option value="moi_tin">Đọc mọi tin, tự chọn lúc trả lời</option>
+                  <option value="goi_ten">Chỉ khi được gọi tên</option></select></div></div>
+              <div class="truong" data-khoi="N6"><label for="n6-model">Model</label><div>
+                <select data-phan="model" id="n6-model" class="vua"><option value="">Mặc định (theo cài đặt)</option><option value="sonnet">sonnet</option>
+                  <option value="opus">opus</option><option value="haiku">haiku</option></select></div></div>
+            </div>
+          </div>
+          <div class="hint" id="tv-ai-tt"></div>
+          <div class="row luu chan-luu"><span class="tt-luu"></span><button class="btn ghost" type="button" id="vai-huy">Huỷ</button>
+            <button class="btn pri" type="submit">Lưu thẻ</button></div>
+          <span class="tt-luu" id="vai-tt"></span>
+        </form>
+
+        <form class="card the-muc" id="f-quyen" data-khoi="N5">
+          <div class="muc-dau"><h3>Quyền của bot</h3>
+            <select data-phan="chon-nhanh" id="n5-nhanh" class="chip-loc"><option value="">Chọn nhanh…</option>
+              <option value="*">Chọn hết</option><option value="tl">Chỉ trò chuyện</option><option value="-">Bỏ hết</option></select></div>
+          <div class="nhom-quyen">
+            <label class="chk"><input type="checkbox" data-q="tl" data-phan="quyen-tl"> Trả lời, tag, trích tin</label>
+            <label class="chk"><input type="checkbox" data-q="so" data-phan="quyen-so"> Ghi sổ việc</label>
+            <label class="chk"><input type="checkbox" data-q="tc" data-phan="quyen-tc"> Đọc tin cũ</label>
+            <label class="chk"><input type="checkbox" data-q="bc"> Tạo bình chọn</label>
+            <label class="chk"><input type="checkbox" data-q="hs"> Xem hồ sơ thành viên</label>
+            <label class="chk"><input type="checkbox" data-q="nh"> Đặt hẹn <small>admin</small></label>
+            <label class="chk"><input type="checkbox" data-q="qt"> Quản trị nhóm <small>admin</small></label>
+            <label class="chk"><input type="checkbox" data-q="ts"> Tìm số điện thoại <small>admin</small></label>
+            <label class="chk"><input type="checkbox" data-q="kb"> Kết bạn <small>admin</small></label>
+          </div>
+          <div id="n5-fm-the" hidden>
+            <label class="chk nguy"><input type="checkbox" data-q="fm"> ⚠ Toàn quyền máy</label>
+            <div class="bad-box" id="n5-fm-xn" hidden>
+              Bot chạy được mọi lệnh, đọc ghi mọi tệp trên máy này.
+              <label class="chk"><input type="checkbox" id="n5-fm-ok"> Tôi hiểu, vẫn bật</label></div>
+          </div>
+          <div class="row luu"><button class="btn pri" type="submit">Lưu quyền</button><span class="tt-luu"></span></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Nhắc hẹn ===== -->
+<section id="hen" hidden>
+  <h1>Nhắc hẹn</h1>
+  <p class="sub">Admin đặt hẹn bằng cách nhắn cho bot.</p>
+  <div class="card"><div class="tt-man" data-tt></div><div class="cuon-ngang" id="hen-ds"></div></div>
+</section>
+
+<!-- ===== Luật ===== -->
+<section id="luat" hidden>
+  <h1>Luật</h1>
+  <p class="sub">Xem luật theo danh mục. Bấm Sửa ở từng mục để sửa; Lưu xong mọi nơi tự nhận bản mới.</p>
+  <div class="card lu-thanh">
+    <div class="row gon">
+      <button class="btn sm lu-mucluc" id="lu-mucluc" type="button">Mục lục</button>
+      <span id="lu-tt" class="lu-trang"></span>
+    </div>
+    <div class="row gon">
+      <button class="btn sm" id="lu-chon" type="button">Nhập .zip</button><input type="file" id="lu-tep" accept=".zip" hidden>
+      <button class="btn sm" id="lu-xuat" type="button">Xuất .zip</button>
+      <button class="btn sm" id="lu-hoan" type="button" disabled title="Lùi cả bộ luật về ngay trước lần Nhập .zip gần nhất">Hoàn tác lần Nhập</button>
+      <button class="btn sm" id="lu-mo" type="button">Mở thư mục luật</button>
+      <button class="btn sm" id="lu-tao-mo" type="button">Tạo thẻ</button>
+    </div>
+    <form id="lu-tao" class="lu-tao" hidden>
+      <label>Tên thẻ <input id="lu-tao-ten" maxlength="80" required placeholder="Vd: Chăm sóc lớp B"></label>
+      <label>Thư mục con <input id="lu-tao-con" maxlength="80" placeholder="Vd: lop-hoc (để trống = ngay trong the/)"></label>
+      <label>Gắn luôn cho nơi <select id="lu-tao-gan"><option value="">Chưa gắn</option></select></label>
+      <div class="row gon"><button class="btn pri" type="submit">Khuôn trống 4 mục</button>
+        <button class="btn" type="button" id="lu-tao-agent">Nhờ agent soạn</button>
+        <button class="btn sm ghost" type="button" id="lu-tao-huy">Huỷ</button><span class="hint" id="lu-tao-tt"></span></div>
+    </form>
+    <pre class="lu-chu" id="lu-kq"></pre>
+    <div class="tt-man" data-tt></div>
+    <pre class="lu-chu" id="lu-loi" hidden></pre>
+  </div>
+  <div class="lu-khung">
+    <nav class="lu-dm card dong" id="lu-dm" aria-label="Danh mục luật"></nav>
+    <div class="lu-ct card" id="lu-ct"><div id="lu-ten" class="lu-ten"></div><div id="lu-nd" class="lu-nd"></div></div>
+  </div>
+  <div class="card"><h2>Từng nơi</h2><div id="lu-nhom"></div></div>
+</section>
+
+<!-- ===== Nhật ký ===== -->
+<section id="nhatky" hidden>
+  <h1>Nhật ký</h1>
+<div data-khoi="L1">
+  <div class="o-so" id="l1" data-phan="hom-nay">
+    <div><b id="l1-xl">0</b><span>lô hôm nay</span></div>
+    <div class="m-ok"><b id="l1-tl">0</b><span>đã trả lời</span></div>
+    <div class="m-thuong"><b id="l1-im">0</b><span>im</span></div>
+    <div class="m-warn"><b id="l1-cx">0</b><span>cần xem</span></div>
+  </div>
+  </div>
+  <div class="card" data-khoi="L2">
+    <div class="row gon">
+      <select data-phan="hien-tat-ca" id="l2-loc" aria-label="Lọc"><option value="can_xem">Cần xem</option><option value="tat_ca">Tất cả</option></select>
+      <select data-phan="loc" id="l2-ngay" aria-label="Khoảng ngày"><option value="1">1 ngày</option><option value="7">7 ngày</option><option value="14" selected>14 ngày</option></select>
+      <span class="chu-giai"><i class="m-ok"></i>Trả lời <i class="m-thuong"></i>Im <i class="m-warn"></i>Cần xem <i class="m-bad"></i>Lỗi</span>
+    </div>
+    <div data-phan="bang"><div class="tt-man" data-tt></div><div id="l2-ds"></div></div>
+  </div>
+</section>
+
+
+<div id="thongbao" role="status"></div>
+</main>
+<!-- ===== Màn phụ "Cài đặt" (kiểu hộp Cài đặt của Zalo): menu trái, nội dung phải ===== -->
+<div id="man-phu" hidden>
+  <div class="mp-khung" role="dialog" aria-modal="true" aria-label="Cài đặt">
+    <nav class="mp-menu"><h2>Cài đặt</h2><div id="mp-ds"></div>
+      <label class="mp-gd" for="gd-chon">Giao diện
+        <select id="gd-chon"><option value="">Tự theo máy</option><option value="win">Windows (phẳng)</option><option value="mac">macOS (kính)</option></select></label>
+      <button class="mp-thoat" data-phan="thoat" id="thoat" type="button">Thoát trang quản lý</button></nav>
+    <div class="mp-noi">
+<!-- ===== Kết nối ===== -->
+<section id="ketnoi" hidden>
+  <h1>Kết nối</h1>
+  <div class="tt-man" data-tt></div>
+  <div data-noi-dung hidden>
+  <div class="banner warn" id="k-im" hidden></div>
+  <div data-khoi="K1">
+  <div class="card">
+    <h2>Zalo của bot</h2>
+    <div class="row"><span class="pill" data-phan="trang-thai" id="k1-tt">Đang kiểm tra…</span><b data-phan="ten-nick" id="k1-ten">Chưa có tên nick</b></div>
+    <p class="hint" id="k1-sot" hidden></p>
+    <div class="row"><button class="btn" data-phan="mo-cua-so" id="k1-mo">Sang tab Zalo</button></div>
+    <p class="hint" data-phan="mot-noi">⚠ Chỉ mở Zalo của bot trong cửa sổ Chrome của bot, mở nơi khác sẽ bị đăng xuất.</p>
+  </div>
+  <form class="card" id="f-pv" data-phan="pham-vi-luu">
+    <h2>Lưu tin</h2>
+    <label class="f" for="k1-pv">Bot lưu tin của</label>
+    <select id="k1-pv">
+      <option value="da_bat">Chỉ nhóm và chat đã bật</option>
+      <option value="moi_tin">Mọi tin bot nhìn thấy</option></select>
+    <div class="row luu"><button class="btn pri" type="submit">Lưu</button><span class="tt-luu"></span></div>
+  </form>
+  </div>
+  <form class="card" id="f-model" data-khoi="K2">
+    <h2>Claude</h2>
+    <div class="row"><span class="pill" data-phan="trang-thai-claude" id="k2-tt">Đang kiểm tra…</span><span data-phan="goi-hom-nay" id="k2-goi">Hôm nay: 0 lần gọi</span></div>
+    <label class="f" for="k2-chon">Model mặc định</label>
+    <div class="row gon" data-phan="chon-model"><select id="k2-chon"><option value="sonnet">sonnet</option><option value="opus">opus</option>
+      <option value="haiku">haiku</option><option value="">Tên khác…</option></select>
+      <input id="k2-model" placeholder="vd claude-sonnet-4-5" maxlength="60" hidden></div>
+    <div class="row luu"><button class="btn pri" type="submit" data-phan="luu-model">Lưu</button><span class="tt-luu"></span></div>
+  </form>
+  <div class="card" data-khoi="K5" id="k5-khung">
+    <h2>Trợ lý ô chat web: toàn quyền máy</h2>
+    <label class="cong-tac" title="Bật: trợ lý ở ô chat web dùng được Bash và sửa mọi tệp trên máy này"><input type="checkbox" id="k5-tq"><i></i><span id="k5-tt">Đang tải…</span></label>
+    <p class="hint">Bật: trợ lý ô chat web được dùng Bash và sửa mọi tệp. Sửa cơ sở dữ liệu bằng Bash thì không hoàn tác được. Tắt để trở lại quyền hẹp.</p>
+    <span class="tt-luu" id="k5-luu"></span>
+  </div>
+  <div class="card" data-khoi="K3">
+    <h2>Tài khoản admin</h2>
+    <div class="row"><b data-phan="admin-ten" id="k3-ten">Chưa có admin</b><span class="hint" data-phan="admin-uid" id="k3-uid"></span>
+      <a class="btn sm" data-phan="doi-admin" href="#caidat">Đổi admin</a></div>
+  </div>
+  <div class="card" data-khoi="K4">
+    <h2>Dừng khẩn cấp</h2>
+    <div class="row"><button class="btn bad" data-phan="dung" id="k4-dung">Dừng ngay</button>
+      <button class="btn" data-phan="chay-lai" id="k4-lai">Chạy lại</button></div>
+  </div>
+  </div>
+</section>
+<!-- ===== Cài lần đầu ===== -->
+<section id="caidat" hidden>
+  <h1>Cài lần đầu</h1>
+  <div class="tt-man" data-tt></div>
+  <div class="card buoc" id="b1" data-khoi="C1">
+    <h2><span class="so">1</span>Nối Zalo của bot</h2>
+    <p data-phan="huong-dan">Quét mã QR ở tab Zalo bên cạnh (cùng cửa sổ này) bằng Zalo của nick bot.</p>
+    <p class="hint" data-phan="canh-bao">⚠ Dùng nick Zalo phụ: nick tự động hoá có thể bị khoá.</p>
+    <div class="row"><span class="pill" data-phan="trang-thai" id="c1-tt">Đang kiểm tra…</span>
+      <button class="btn pri" data-phan="mo-cua-so" id="c1-mo">Sang tab Zalo</button></div>
+  </div>
+  <div class="card buoc" id="b2" data-khoi="C2">
+    <h2><span class="so">2</span>Đặt admin</h2>
+    <p>Tạo mã → nhắn 6 số cho bot ở chat riêng (hết hạn sau 10 phút).</p>
+    <div class="row"><button class="btn pri" data-phan="tao-ma" id="c2-tao">Tạo mã</button><b class="ma" data-phan="ma" id="c2-ma">------</b></div>
+    <p data-phan="ung-vien" id="c2-uv">Chưa có ai nhắn mã.</p>
+    <label class="f" for="c2-ten">Tên Zalo của người này</label>
+    <input id="c2-ten" placeholder="Gõ lại đúng tên hiện ở trên" maxlength="60">
+    <div class="row luu"><button class="btn pri" data-phan="xac-nhan" id="c2-xn" disabled>Xác nhận làm admin</button>
+      <button class="btn sm" id="c2-tc" disabled>Từ chối</button><span class="tt-luu" id="c2-tt"></span></div>
+  </div>
+  <form class="card buoc" id="f-bat" data-khoi="C3">
+    <h2><span class="so">3</span>Bật bot cho một nhóm</h2>
+    <label class="f" for="c3-nhom">Nhóm</label><select data-phan="chon-nhom" id="c3-nhom"></select>
+    <label class="f" for="c3-vai">Vai</label>
+    <textarea data-phan="chon-vai" id="c3-vai" rows="2" maxlength="2000" placeholder="Bot là ai ở nhóm này, nói giọng thế nào"></textarea>
+    <label class="f" for="c3-q">Quyền</label><select data-phan="quyen" id="c3-q"><option value="tl,so,tc,bc,hs,nh,qt,ts,kb">Chọn hết</option>
+      <option value="tl">Chỉ trò chuyện</option></select>
+    <div class="row luu"><button class="btn pri" type="submit" data-phan="bat">Bật bot cho nhóm này</button><span class="tt-luu"></span></div>
+  </form>
+</section>
+    </div>
+    <button class="mp-dong" id="mp-dong" type="button" aria-label="Đóng">×</button>
+  </div>
+</div>
+
+<script>
+// Chống bộ đệm: tải style.css và app.js kèm ?v=<bản hiện tại của bot>. index.html không lưu đệm (no-store).
+(async () => {
+  let v = "";
+  try {
+    const hoan = new AbortController(); setTimeout(() => hoan.abort(), 3000); // bot treo: không giữ trang trắng
+    v = (await (await fetch("/api/state", { signal: hoan.signal })).json()).ban || "";
+  } catch (e) { /* bot chưa sẵn: dùng giờ */ }
+  v = encodeURIComponent(v || String(Date.now()));
+  const nap = (t, p) => new Promise((ok) => { const e = document.createElement(t); Object.assign(e, p); e.onload = e.onerror = ok; document.head.append(e); });
+  await nap("link", { rel: "stylesheet", href: "/style.css?v=" + v });
+  document.documentElement.classList.remove("dang-nap");
+  await nap("script", { src: "/vendor/xterm.js?v=6.0.0" });
+  await nap("script", { src: "/vendor/addon-fit.js?v=0.11.0" });
+  await nap("script", { src: "/app.js?v=" + v });
+})();
+</script>
+</body>
+</html>
