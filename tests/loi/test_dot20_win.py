@@ -17,7 +17,7 @@ from tests.helpers import tam
 from zalobot.loi import cap_nhat, doi_ban
 from zalobot.loi.cap_nhat import LoiCapNhat
 
-BAN = "0.11.1"
+BAN = "0.11.5"
 TIEN_TO = "https://github.com/AnthonyNguyen-lab/zalobot/releases/download/v%s/" % BAN
 
 
@@ -297,7 +297,7 @@ def dang_chay_theo(monkeypatch, song):
 
 def test_20_w2_doi_dat_len_ghi_trang_thai_xoa_ban_truoc_cu(mt, monkeypatch):
     cha = mt
-    cu, moi, rat_cu = ban_gia(cha, "ZaloBot-0.11.1", "0.11.1"), ban_gia(cha, "ZaloBot-0.11.2", "0.11.2"), ban_gia(cha, "ZaloBot-0.10.9", "0.10.9")
+    cu, moi, rat_cu = ban_gia(cha, "ZaloBot-0.11.5", "0.11.5"), ban_gia(cha, "ZaloBot-0.11.6", "0.11.6"), ban_gia(cha, "ZaloBot-0.10.9", "0.10.9")
     doi_ban.ghi_trang_thai(cha, {"hien_tai": cu.name, "truoc": rat_cu.name, "lan_cuoi": None})
     song = []
     dang_chay_theo(monkeypatch, song)
@@ -305,7 +305,7 @@ def test_20_w2_doi_dat_len_ghi_trang_thai_xoa_ban_truoc_cu(mt, monkeypatch):
     assert doi_ban.chay_doi_ban(111, cu, moi, "len", chay=chay, cho=lambda s: None) == 0
     assert [x[1] for x in chay.goi] == ["--bat-nen", "--tao-loi-tat"] and all(x[0] == moi.name for x in chay.goi)
     d = doi_ban.doc_trang_thai(cha)
-    assert (d["hien_tai"], d["truoc"]) == (moi.name, cu.name) and d["lan_cuoi"]["ket_qua"] == "dat" and d["lan_cuoi"]["ban"] == "0.11.2"
+    assert (d["hien_tai"], d["truoc"]) == (moi.name, cu.name) and d["lan_cuoi"]["ket_qua"] == "dat" and d["lan_cuoi"]["ban"] == "0.11.6"
     assert not rat_cu.exists() and cu.exists() and moi.exists()  # chỉ giữ 1 bản cũ
 
 
@@ -325,7 +325,7 @@ def test_20_w2_xoa_ban_cu_chi_khi_an_toan(mt):
 
 def test_20_w2_quay_ve_khong_xoa_ban_nao(mt, monkeypatch):
     cha = mt
-    cu, truoc = ban_gia(cha, "ZaloBot-0.11.2", "0.11.2"), ban_gia(cha, "ZaloBot-0.11.1", "0.11.1")
+    cu, truoc = ban_gia(cha, "ZaloBot-0.11.6", "0.11.6"), ban_gia(cha, "ZaloBot-0.11.5", "0.11.5")
     doi_ban.ghi_trang_thai(cha, {"hien_tai": cu.name, "truoc": truoc.name, "lan_cuoi": None})
     song = []
     dang_chay_theo(monkeypatch, song)
@@ -336,7 +336,7 @@ def test_20_w2_quay_ve_khong_xoa_ban_nao(mt, monkeypatch):
 
 def test_20_w2_ban_moi_khong_bat_duoc_bat_lai_ban_cu_giu_loi_tat(mt, monkeypatch):
     cha = mt
-    cu, moi = ban_gia(cha, "app", "0.11.1"), ban_gia(cha, "ZaloBot-0.11.2", "0.11.2")
+    cu, moi = ban_gia(cha, "app", "0.11.5"), ban_gia(cha, "ZaloBot-0.11.6", "0.11.6")
     doi_ban.ghi_trang_thai(cha, {"hien_tai": "app", "truoc": None, "lan_cuoi": None})
     song = []
     dang_chay_theo(monkeypatch, song)
@@ -350,7 +350,7 @@ def test_20_w2_ban_moi_khong_bat_duoc_bat_lai_ban_cu_giu_loi_tat(mt, monkeypatch
 
 def test_20_w2_ban_cu_khong_tat_trong_60_giay_khong_dong_gi(mt, monkeypatch):
     cha = mt
-    cu, moi = ban_gia(cha, "app", "0.11.1"), ban_gia(cha, "ZaloBot-0.11.2", "0.11.2")
+    cu, moi = ban_gia(cha, "app", "0.11.5"), ban_gia(cha, "ZaloBot-0.11.6", "0.11.6")
     monkeypatch.setattr(doi_ban, "pid_song", lambda pid: True)
     t = [0.0]
     chay = ChayDoiBan()
