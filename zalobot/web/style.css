@@ -663,3 +663,30 @@ input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:3px solid var
 #ca-keo:hover,#ca-keo:focus-visible,body.dang-keo #ca-keo{background:rgba(0,104,255,.35);outline:0}
 body.dang-keo{user-select:none;cursor:col-resize}
 @media (max-width:640px){#ca-keo{display:none}}
+
+/* Đợt 20: chấm đỏ báo bản mới + hộp cập nhật */
+.cham-ban-moi{color:#fa3e3e;font-size:20px;line-height:1;margin-left:3px;vertical-align:middle}
+#hop-cap-nhat{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
+#hop-cap-nhat[hidden]{display:none}
+.hcn-khung{position:relative;width:min(560px,92vw);max-height:86vh;overflow:auto;padding:22px 24px;border-radius:12px;
+  background:var(--panel);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.hcn-khung h2{font-size:19px;margin:0 0 12px}
+.hcn-khung p{margin:8px 0}
+.hcn-nhan{color:var(--mute);font-size:14px}
+#hcn-ghi-chu{white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;margin:0;padding:10px;
+  border-radius:8px;background:var(--panel2);font:inherit;font-size:14px}
+#hcn-trang-thai{color:var(--mute);font-size:14.5px;min-height:20px}
+.hcn-nut{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:14px}
+#hcn-thieu-tep{color:var(--bad);font-size:14px;margin-right:auto}
+#hcn-xac-nhan{margin-top:12px;padding:12px;border-radius:8px;background:var(--bad-bg)}
+#hcn-xac-nhan[hidden]{display:none}
+html.kinh .hcn-khung{background:var(--panel);-webkit-backdrop-filter:var(--mo);backdrop-filter:var(--mo)}
+
+/* Đợt 20: nút Tắt bot, hộp xác nhận, khung đã tắt */
+.sb-tat{color:var(--mute)}
+#hop-tat-bot{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
+#hop-tat-bot[hidden]{display:none}
+#htb-loi{color:var(--bad)}
+#htb-tat.xac-nhan{background:var(--bad);color:#fff}
+#khung-da-tat{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:var(--panel);font-size:20px;text-align:center;padding:24px}
+#khung-da-tat[hidden]{display:none}

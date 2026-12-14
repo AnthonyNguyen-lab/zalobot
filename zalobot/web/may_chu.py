@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from zalobot import __version__
-from zalobot.loi import luat, the_vai, tuy_bien
+from zalobot.loi import cap_nhat, doi_ban, luat, the_vai, tuy_bien
 from zalobot.nen import chung
 
 THU_MUC_TINH = Path(__file__).resolve().parent
@@ -123,6 +123,11 @@ def api_get(app, duong, q):
         return app.luat_ban_doc(one("thread"))
     if duong == "/api/the-vai":  # 17-2: dữ liệu form "Thẻ vai của bot"
         return the_vai.xem(app, one("thread"))
+    if duong == "/api/cap-nhat":  # đợt 20 W1: tiến độ cập nhật cho trang
+        return 200, doi_ban.cua_app(app).xem()
+    if duong == "/api/ban-moi":
+        kb = cap_nhat.kiem_ban_dung_chung()
+        return 200, {"ban_hien": kb.ban_hien, **kb.kiem()}
     if duong == "/api/nhat-ky":
         return 200, the_vai.gan_nhan_thu(app.db, app.nhat_ky(one("loc", "can_xem"), int(one("ngay", "14")) if one("ngay", "14") in ("1", "7", "14") else 14,
                                                             one("thread")))  # 17-2 ý 14: nhãn "thử" cho lô tin thử máy
@@ -163,6 +168,12 @@ def api_post(app, duong, b):
         return app.luat_mo_thu_muc()
     if duong == "/api/model":
         return app.dat_model(b.get("model"))
+    if duong == "/api/cap-nhat":  # đợt 20 W1: tải, kiểm, đổi bản; chạy nền, bấm lần hai khi đang chạy thì 409
+        return doi_ban.cua_app(app).cap_nhat()
+    if duong == "/api/quay-ve":  # đợt 20 W3: chỉ lùi 1 bước; không có bản trước thì 409
+        return doi_ban.cua_app(app).quay_ve()
+    if duong == "/api/tat-bot":  # đợt 20 W4: nút Tắt bot; 200 trước, rồi tiến trình tách chạy run.py --tat
+        return doi_ban.tat_bot_tu_web(app)
     if duong == "/api/tro-ly-toan-quyen":  # 19-0: công tắc ở Cài đặt (chỉ tay)
         return app.dat_tro_ly_toan_quyen(b.get("bat"))
     if duong == "/api/admin/ma":

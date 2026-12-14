@@ -9,6 +9,7 @@ from ctypes import wintypes as w
 INVALID = -1
 ERROR_PIPE_CONNECTED = 535
 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000
+JOB_OBJECT_LIMIT_BREAKAWAY_OK = 0x800  # chỉ tiến trình sinh với CREATE_BREAKAWAY_FROM_JOB mới thoát Job (tiến trình đổi bản, đợt 20)
 JobObjectExtendedLimitInformation = 9
 DACL_SECURITY_INFORMATION, SE_KERNEL_OBJECT, SDDL_REVISION_1 = 4, 6, 1
 TOKEN_QUERY, TokenUser = 0x8, 1
@@ -141,7 +142,7 @@ class Win32:
         if not job:
             return None
         info = EXTENDED_LIMIT()
-        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_BREAKAWAY_OK
         if not self.k.SetInformationJobObject(job, JobObjectExtendedLimitInformation, ctypes.byref(info), ctypes.sizeof(info)):
             self.k.CloseHandle(job)
             return None

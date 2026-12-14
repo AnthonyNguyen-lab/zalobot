@@ -20,9 +20,10 @@
   <div class="sb-day">
     <button class="sb-o" id="sb-chat" hidden data-the="chat" aria-label="Trò chuyện với agent" aria-controls="chat-agent" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg></button>
     <a class="sb-o" id="sb-cai" href="#ketnoi" data-the="caidat" aria-label="Cài đặt"><svg viewBox="0 0 24 24" aria-hidden="true" id="ic-cai"></svg></a>
-    <small class="sb-ban" id="sb-ban"></small>
+    <small class="sb-ban"><span id="sb-ban"></span><span id="sb-ban-moi" class="cham-ban-moi" hidden>•</span></small>
     <hr class="sb-gach">
       <button class="sb-o sb-dung" id="sb-nut-dung" data-the="dung" aria-label="Dừng khẩn cấp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></button>
+    <button class="sb-o sb-tat" id="sb-nut-tat" data-the="tat" aria-label="Tắt bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
     <button class="sb-o sb-lai" id="sb-nut-lai" data-the="lai" aria-label="Chạy lại" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></button>
   </div>
 </aside>
@@ -225,6 +226,34 @@
 </section>
 
 
+<div id="hop-tat-bot" hidden>
+  <div class="hcn-khung" role="dialog" aria-modal="true" aria-label="Tắt bot">
+    <h2>Tắt bot</h2>
+    <p>Tắt hẳn ZaloBot? Bot ngừng nhận và trả lời tin, cửa sổ Chrome của bot sẽ đóng.</p>
+    <p id="htb-loi" role="alert" hidden></p>
+    <div class="hcn-nut"><button id="htb-tat" type="button">Tắt bot</button><button id="htb-huy" type="button">Huỷ</button></div>
+  </div>
+</div>
+<div id="khung-da-tat" hidden role="status"><p>Bot đã tắt. Bấm biểu tượng ZaloBot để bật lại.</p></div>
+<div id="hop-cap-nhat" hidden>
+  <div class="hcn-khung" role="dialog" aria-modal="true" aria-label="Cập nhật bản mới">
+    <button class="mp-dong" id="hcn-dong" type="button" aria-label="Đóng"></button>
+    <h2>Cập nhật</h2>
+    <p id="hcn-ban"></p>
+    <p class="hcn-nhan">Ghi chú phát hành</p>
+    <pre id="hcn-ghi-chu"></pre>
+    <p id="hcn-trang-thai" role="status"></p>
+    <div class="hcn-nut">
+      <button id="hcn-cap-nhat" type="button" hidden>Cập nhật</button>
+      <span id="hcn-thieu-tep" hidden>Release thiếu tệp cài, cập nhật tay</span>
+      <button id="hcn-quay-ve" type="button" hidden>Quay về bản trước</button>
+    </div>
+    <div id="hcn-xac-nhan" hidden>
+      <p id="hcn-xac-nhan-chu"></p>
+      <div class="hcn-nut"><button id="hcn-dong-y" type="button">Đồng ý</button><button id="hcn-huy" type="button">Huỷ</button></div>
+    </div>
+  </div>
+</div>
 <div id="thongbao" role="status"></div>
 </main>
 <!-- ===== Màn phụ "Cài đặt" (kiểu hộp Cài đặt của Zalo): menu trái, nội dung phải ===== -->
@@ -283,6 +312,11 @@
     <div class="row"><button class="btn bad" data-phan="dung" id="k4-dung">Dừng ngay</button>
       <button class="btn" data-phan="chay-lai" id="k4-lai">Chạy lại</button></div>
   </div>
+  <div class="card" data-khoi="K5">
+    <h2>Tắt bot</h2>
+    <p class="hint">Tắt hẳn ZaloBot và đóng cửa sổ Chrome của bot. Bật lại bằng biểu tượng ZaloBot.</p>
+    <div class="row"><button class="btn bad" data-phan="tat-bot" id="cd-tat-bot" type="button">Tắt bot</button></div>
+  </div>
   </div>
 </section>
 <!-- ===== Cài lần đầu ===== -->
@@ -334,7 +368,7 @@
   await nap("link", { rel: "stylesheet", href: "/style.css?v=" + v });
   document.documentElement.classList.remove("dang-nap");
   await nap("script", { src: "/vendor/xterm.js?v=6.0.0" });
-  await nap("script", { src: "/vendor/addon-fit.js?v=0.11.0" });
+  await nap("script", { src: "/vendor/addon-fit.js?v=fit0.11" });
   await nap("script", { src: "/app.js?v=" + v });
 })();
 </script>

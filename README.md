@@ -98,6 +98,7 @@ Số bản dạng v0.X.Y: đợt thêm tính năng tăng X, đợt chỉ sửa l
 
 | Bản | Ngày | Thay đổi chính |
 |---|---|---|
+| v0.11.0 | 13/12/2026 | Tự cập nhật: báo bản mới (chấm đỏ cạnh số bản), nút Cập nhật tải bản từ GitHub Release, đối sha256, cài vào thư mục mới và tự khởi động lại; giữ 1 bản cũ, nút Quay về bản trước. Nút Tắt bot trên trang quản lý. |
 | v0.10.3 | 11/12/2026 | Sửa lỗi màn Thẻ vai: mục Thành viên không còn liệt kê nick bot; vẫn giữ Tin thử (máy) để đo vai. |
 | v0.10.2 | 11/12/2026 | Làm sạch: bỏ chuỗi lấy từ dữ liệu thật (mã nhóm, tên nhóm, tên máy) khỏi test và chú thích. Không đổi cách bot chạy. |
 | v0.10.1 | 11/12/2026 | Sửa lỗi: tin thử không `--gui` không còn làm thật thao tác trên Zalo (thả cảm xúc, thu hồi, bình chọn, đổi tên nhóm, thêm/xoá thành viên, ghi chú, ghim, kết bạn) và không đặt/xoá hẹn thật. Hoàn tác tuỳ biến không mất dữ liệu khi lỗi giữa chừng: chép bản chụp ra thư mục tạm rồi mới hoán đổi, lui không trọn thì giữ thư mục tạm và báo đường dẫn. |

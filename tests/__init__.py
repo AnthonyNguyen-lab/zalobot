@@ -15,6 +15,7 @@ Hàm gốc để trong GOC cho test nào cần tự kiểm riêng; DA_GOI là nh
 
 import os
 import subprocess
+import sys
 
 BAT = os.environ.get("ZB_CHO_CUA_SO") != "1"
 
@@ -102,6 +103,10 @@ def bat_guard():
     """Bật guard (gọi khi import; gọi lại được, không bọc hai lớp)."""
     if not BAT:
         return
+    if sys.platform == "win32":  # nạp asyncio TRƯỚC khi thay Popen: windows_utils kế thừa subprocess.Popen, thay xong mới nạp thì TypeError (tiến trình con của test Job vỡ)
+        import asyncio  # noqa: F401
+        import asyncio.windows_events  # noqa: F401
+        import asyncio.windows_utils  # noqa: F401
     from zalobot.nen import chung
     from zalobot.zalo import trinh_duyet as td
 

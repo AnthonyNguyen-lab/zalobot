@@ -19,7 +19,7 @@ os.umask(0o077)
 
 from zalobot import __version__  # noqa: E402
 from zalobot.loi import media, admin, chay, db as kho, dieu_hanh, gom, im_tin, khoi, loc, mcp, mcp_may, may, nhom  # noqa: E402
-from zalobot.loi import luat, quyen, so_tin, tuy_bien, vong, xuat  # noqa: E402
+from zalobot.loi import doi_ban, luat, quyen, so_tin, tuy_bien, vong, xuat  # noqa: E402
 from zalobot.loi import kenh as kenh_bot  # noqa: E402
 from zalobot.loi.may import don_tam  # noqa: E402
 from zalobot.nao import claude  # noqa: E402
@@ -587,6 +587,21 @@ def chay_bot():
     nao.don_mo_coi(thu_muc / "nhom")  # tiến trình claude/mcp mồ côi của lần chạy trước (khớp cả dòng lệnh, cwd, giờ bắt đầu)
     don_tam(thu_muc)  # đang giữ khoá một-bản: tệp tạm còn lại là của lần chạy đã chết
     app = dieu_hanh.DieuHanh(db, cb, nao, thu_muc, tt, bi_mat=[e for e in [email_claude()] if e])
+    app.dung_bot = tat_bot.set  # đợt 20 W2: đổi bản xong thì bot tự tắt như --tat (vòng chính thấy cờ rồi dọn)
+    # 20-3: kiểm bản mới lúc khởi động và định kỳ trong luồng nền (dùng chung nhịp với /api/ban-moi)
+    from zalobot.loi.cap_nhat import kiem_ban_dung_chung
+
+    def _vong_kiem_ban():
+        while not tat_bot.is_set():
+            try:
+                kb = kiem_ban_dung_chung()
+                if kb.can_kiem_ngay():
+                    kb.kiem()
+            except Exception:  # noqa: BLE001 - mạng hỏng không được làm chết vòng nền
+                pass
+            tat_bot.wait(60)
+
+    threading.Thread(target=_vong_kiem_ban, daemon=True).start()
     ung_thu.append(app)  # 17-0: kênh nội bộ đã mở từ trước, từ đây --tin-thu bơm được
     db.kv_dat("claude_dang_nhap", "1" if nao.kiem_dang_nhap() else "0")
     may, _ = may_chu.tao_may_chu(int(os.environ.get("ZALOBOT_CONG") or 8780), thu_muc, db, tt, app)
@@ -823,6 +838,8 @@ def main(argv):
     if argv == ["--tao-du-lieu"]:
         print(chung.tao_thu_muc(chung.thu_muc_du_lieu()))
         return 0
+    if len(argv) == 5 and argv[0] == "--doi-ban":  # đợt 20 W2: tiến trình đổi bản, bot cũ sinh ra rồi tự tắt
+        return doi_ban.chay_doi_ban(int(argv[1]), argv[2], argv[3], argv[4])
     if argv == ["--kiem-cai", "tat-ca"]:
         return 1 if kiem_cai.chay() else 0
     if not argv:
@@ -861,7 +878,7 @@ def main(argv):
     if len(argv) == 4 and argv[0] == "--xuat-che" and argv[2] == "--thread-thu":
         return xuat_che(argv[1], [x for x in argv[3].split(",") if x])
     sys.stderr.write("dùng: run.py [--phien-ban | --web-link | --tao-du-lieu | --kiem-cai tat-ca | --tham-do <phép> <thread> | "
-                     "--kiem-luat <thư mục> | --bat-nen | --mo-web | --mo-zalo | --tat | --tao-loi-tat | --doi-admin | --dem-khung <giây> | "
+                     "--kiem-luat <thư mục> | --bat-nen | --mo-web | --mo-zalo | --tat | --doi-ban <pid> <cũ> <mới> <len|ve> | --tao-loi-tat | --doi-admin | --dem-khung <giây> | "
                      "--xuat-che <thư mục> [--thread-thu <id1>,<id2>] | --tin-thu <thread|tên thư mục> \"<chữ>\" [--gui]]\n")
     return 2
 

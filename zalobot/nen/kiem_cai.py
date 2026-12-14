@@ -60,6 +60,10 @@ def kiem_cong_web(ctx):
     try:
         s.bind(("127.0.0.1", ctx["cong"]))
     except OSError:
+        # Đợt 20: cập nhật chạy kiem-cai khi bot cũ còn giữ cổng. Cổng do CHÍNH ZaloBot (bot đang chạy của thư mục dữ liệu này) giữ thì không phải lỗi.
+        d = ctx.get("du_lieu")
+        if d and chung.dang_chay(d) and (chung.doc_json(Path(d) / "bot.json", {}) or {}).get("cong") == ctx["cong"]:
+            return None
         return "bi_chiem"
     finally:
         s.close()

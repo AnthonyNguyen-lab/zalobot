@@ -157,6 +157,7 @@ function noiDungThe(k) {
       "Hôm nay: " + (s.goi_hom_nay || 0) + " lần gọi Claude"]];
   }
   if (k === "dung") return ["Dừng khẩn cấp", ["Bot ngừng mọi lô ngay, không gửi gì."]];
+  if (k === "tat") return ["Tắt bot", ["Tắt hẳn ZaloBot, đóng Chrome của bot.", "Bật lại bằng biểu tượng ZaloBot."]];
   if (k === "lai") return ["Bot đang dừng", ["Bấm 2 lần để chạy lại.", "Không gửi bù tin trong lúc dừng."]];
   if (k === "chat") return ["Trợ lý cấu hình", ["Nhắn bằng lời để đổi cấu hình.", "Có Lịch sử và Hoàn tác."]];
   if (k === "caidat") return ["Cài đặt", ["Kết nối Zalo · Claude · admin", "Cài lần đầu"]];
@@ -1339,3 +1340,150 @@ dangKyPhanHe();
 hienTab();
 tuLam();
 setInterval(tuLam, 5000);
+
+
+// ===== Báo bản mới (chấm đỏ) + hộp cập nhật =====
+const CapNhat = (() => {
+  let thongTin = null;      // kết quả /api/ban-moi gần nhất
+  let nhip30 = null;      // setInterval: kiểm bản mới 30 phút một lần
+  let henTienDo = null;   // setTimeout: theo dõi tiến độ cập nhật
+
+  function veCham() {
+    const d = $("#sb-ban-moi");
+    if (!d) return;
+    d.hidden = !(thongTin && thongTin.co_moi);
+  }
+
+  async function kiemBanMoi() {
+    try {
+      const r = await goi("/api/ban-moi");
+      if (!r.ok) return;
+      thongTin = await r.json();
+    } catch (e) { return; }
+    veCham();
+  }
+
+  function moHop() {
+    const hop = $("#hop-cap-nhat");
+    hop.hidden = false;
+    $("#hcn-xac-nhan").hidden = true;
+    $("#hcn-trang-thai").textContent = "";
+    veHop();
+    // "Quay về bản trước" chỉ hiện khi API báo còn bản cũ (API do 26074 viết; chưa có thì coi như không).
+    fetch("/api/cap-nhat").then((r) => (r.ok ? r.json() : null)).then((k) => {
+      const nut = $("#hcn-quay-ve");
+      if (!nut) return;
+      nut.hidden = !(k && k.truoc);
+      nut.textContent = k && k.truoc ? "Quay về bản trước (" + k.truoc + ")" : "Quay về bản trước";
+    }).catch(() => {});
+  }
+  function dongHop() { $("#hop-cap-nhat").hidden = true; }
+
+  function veHop() {
+    const t = thongTin || {};
+    const hien = t.ban_hien || (S && S.phien_ban) || "";
+    $("#hcn-ban").textContent = t.co_moi && t.ban ? `Bản hiện tại ${hien} → bản mới ${t.ban}` : `Bản hiện tại ${hien} (đang là mới nhất)`;
+    $("#hcn-ghi-chu").textContent = t.ghi_chu || "";   // textContent: ghi chú là chữ, không phải HTML
+    $("#hcn-cap-nhat").hidden = !t.cap_nhat_duoc;
+    $("#hcn-thieu-tep").hidden = !(t.co_moi && !t.cap_nhat_duoc);
+  }
+
+  async function hoiXacNhan(chu, viec) {
+    $("#hcn-xac-nhan-chu").textContent = chu;
+    $("#hcn-xac-nhan").hidden = false;
+    $("#hcn-dong-y").onclick = async () => { $("#hcn-xac-nhan").hidden = true; await viec(); };
+    $("#hcn-huy").onclick = () => { $("#hcn-xac-nhan").hidden = true; };
+  }
+
+  // Gọi POST rồi theo dõi tiến độ bằng GET /api/cap-nhat.
+  async function chay(duong) {
+    const tt = $("#hcn-trang-thai");
+    tt.textContent = "Đang gửi yêu cầu…";
+    try {
+      const r = await fetch(duong, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      if (!r.ok) { tt.textContent = "Không gửi được: " + await docLoi(r); return; }
+    } catch (e) { tt.textContent = chuLoi(e); return; }
+    theoDoi(Date.now());
+  }
+
+  // 2 giây một lần; bot tắt thì 3 giây một lần, tối đa 3 phút.
+  function theoDoi(batDau) {
+    const tt = $("#hcn-trang-thai");
+    clearTimeout(henTienDo);
+    henTienDo = setTimeout(async () => {
+      if (Date.now() - batDau > 180000) { tt.textContent = "Quá 3 phút chưa xong. Mở lại trang để xem tình trạng."; return; }
+      let k;
+      try {
+        const r = await fetch("/api/cap-nhat");
+        if (!r.ok) throw new Error("mang");
+        k = await r.json();
+      } catch (e) {                       // bot đã tắt để khởi động lại
+        tt.textContent = "Đang khởi động lại…";
+        henTienDo = setTimeout(() => theoDoi(batDau), 3000);
+        return;
+      }
+      if (k.buoc) tt.textContent = k.buoc;
+      if (k.loi) { tt.textContent = k.buoc ? k.buoc + " · " + k.loi : k.loi; return; }
+      if (k.dang_chay === false) { location.reload(); return; }
+      henTienDo = setTimeout(() => theoDoi(batDau), 2000);
+    }, 2000);
+  }
+
+  function batDau() {
+    kiemBanMoi();
+    if (nhip30 === null) nhip30 = setInterval(kiemBanMoi, 1800000); // 30 phút
+    const bam = (e) => { if (e.target.closest("#sb-ban, #sb-ban-moi")) { moHop(); kiemBanMoi().then(veHop); } };
+    document.addEventListener("click", bam);
+    $("#hcn-dong").onclick = dongHop;
+    $("#hcn-cap-nhat").onclick = () => hoiXacNhan("Cập nhật lên bản mới? Bot sẽ tải, cài rồi tự khởi động lại.",
+      () => chay("/api/cap-nhat"));
+    $("#hcn-quay-ve").onclick = () => hoiXacNhan("Quay về bản trước? Chỉ an toàn khi bản mới không đổi cơ sở dữ liệu.",
+      () => chay("/api/quay-ve"));
+  }
+
+  return { batDau, kiemBanMoi, moHop, dongHop };
+})();
+CapNhat.batDau();
+
+
+// ===== Tắt bot: hộp trong trang, hai bước (dùng chung nút ở thanh bên và ở Cài đặt) =====
+const TatBot = (() => {
+  let henTheoDoi = null;
+
+  function hien() {
+    const nut = $("#htb-tat");
+    clearTimeout(nut.h); delete nut.dataset.cho; nut.textContent = "Tắt bot"; nut.classList.remove("xac-nhan");  // mỗi lần mở hộp bắt đầu lại từ bước 1
+    $("#htb-loi").hidden = true; $("#hop-tat-bot").hidden = false;
+  }
+  function dong() { $("#hop-tat-bot").hidden = true; }
+
+  // Sau khi hiện khung: 3 giây hỏi /api/state một lần, tối đa 30 giây; khung vẫn giữ.
+  function theoDoi(batDau) {
+    clearTimeout(henTheoDoi);
+    henTheoDoi = setTimeout(async () => {
+      if (Date.now() - batDau > 30000) return;
+      try { await fetch("/api/state"); } catch (e) { /* bot đã tắt: đúng như mong */ }
+      theoDoi(batDau);
+    }, 3000);
+  }
+
+  async function tat() {
+    const loi = $("#htb-loi");
+    try {
+      const r = await goi("/api/tat-bot", {});
+      if (!r.ok) { loi.textContent = "Không tắt được: " + await docLoi(r); loi.hidden = false; return; }
+    } catch (e) { loi.textContent = chuLoi(e); loi.hidden = false; return; }
+    dong();
+    $("#khung-da-tat").hidden = false;
+    theoDoi(Date.now());
+  }
+
+  function batDau() {
+    $("#sb-nut-tat").onclick = hien;
+    $("#cd-tat-bot").onclick = hien;
+    $("#htb-huy").onclick = dong;
+    haiBuoc($("#htb-tat"), "Bấm lần nữa để tắt", tat);
+  }
+  return { batDau, hien, dong };
+})();
+TatBot.batDau();

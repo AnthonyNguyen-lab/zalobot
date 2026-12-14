@@ -44,6 +44,7 @@ Chạy mọi lệnh trong thư mục dự án (thư mục có tệp này).
 - **mac, biểu tượng:** agent cài đã tạo `~/Applications/ZaloBot.app` (đưa tab Zalo của bot lên trước) và `~/Applications/Zalo Quản lý.app` (mở trang quản lý trong Chrome của bot) ở bước 8. Bot chưa chạy thì bấm biểu tượng nào cũng bật bot nền. Chuyển thư mục cài đi nơi khác (hoặc lỡ xoá) thì admin chạy lại `.venv/bin/python run.py --tao-loi-tat`.
 - **Đóng cửa sổ Chrome của bot không tắt bot:** bot tự mở lại cửa sổ ở dạng thu nhỏ và vẫn nghe tin. Muốn xem lại thì bấm một trong hai biểu tượng. Muốn tắt hẳn thì dùng `--tat` (Windows: `ZaloBot-Tat.bat`). Chrome vừa mở đã đóng liên tiếp (quá 3 lần trong 10 phút) thì bot dừng tự mở lại: tắt bot rồi bật lại.
 - **Tắt bot (admin làm, không nằm trong danh sách lệnh của agent cài):** `.venv/bin/python run.py --tat` (Windows: `ZaloBot-Tat.bat` hoặc `.venv\Scripts\python run.py --tat`). Bot tự dọn (đóng Chrome của bot, dừng `claude`); không phản hồi thì sau vài giây bị dừng cưỡng bức cả cây tiến trình. Bot do launchd hay trình lập lịch có tự bật lại thì tắt ở đó trước.
+- **Tắt bot ngay trên trang quản lý:** Cài đặt → Tắt bot (hoặc nút nguồn ở đáy thanh bên), bấm 2 lần. Trang báo "Bot đã tắt"; bật lại bằng biểu tượng ZaloBot. Đang cập nhật thì nút báo lỗi, chờ xong rồi tắt.
 - Đầu ra của bot bật từ biểu tượng nằm ở `bot.log` trong thư mục dữ liệu.
 
 **mac, mã tải bằng zip từ trình duyệt** (bị gắn cờ quarantine, mac có thể chặn):
@@ -51,6 +52,20 @@ Chạy mọi lệnh trong thư mục dự án (thư mục có tệp này).
 1. Bấm chuột phải vào tệp bị chặn, chọn **Open**, rồi **Open** lần nữa.
 2. Không có nút Open: vào **System Settings → Privacy & Security**, kéo xuống, bấm **Open Anyway**.
 3. Hai biểu tượng do chính máy này tạo nên không bị chặn.
+
+## 2d. Cập nhật bản mới
+
+Từ v0.11.0 bot tự báo có bản mới (chấm đỏ cạnh số bản ở thanh bên). Bấm vào số bản để mở hộp Cập nhật.
+
+- **Bố cục thư mục:** mỗi bản nằm một thư mục riêng cạnh nhau trong một thư mục cha: `<cha>/ZaloBot-<bản>`, cùng `<cha>/zalobot-ban.json` (bản đang chạy, bản trước, kết quả lần cuối) và `<cha>/zalobot-doi-ban.log` (nhật ký đổi bản). **Thư mục cha phải ghi được** bởi người dùng chạy bot, không thì nút Cập nhật báo lỗi và bot giữ nguyên.
+- **Bấm Cập nhật thì:** (1) tải bản từ GitHub Release và tệp sha256, đối sha256; (2) giải nén an toàn vào thư mục mới, tạo môi trường ảo, `pip install -r requirements.lock`; (3) chạy `--kiem-cai tat-ca`, mọi dòng phải ĐẠT; (4) bot cũ sinh tiến trình tách rồi tự tắt; (5) tiến trình đó bật bản mới, đổi hai biểu tượng sang bản mới, ghi trạng thái. Bản mới không bật được thì bản cũ được bật lại và nhật ký ghi lý do. Giữ 1 bản cũ; bản cũ hơn bị xoá sau lần cập nhật thành công kế tiếp.
+- **Quay về bản trước:** nút trong hộp Cập nhật, chỉ lùi 1 bước, dùng thư mục bản trước. **Quay về bản trước chỉ an toàn khi bản mới không đổi cơ sở dữ liệu.**
+- **Lỗi thường gặp:**
+  - pip không có mạng (hoặc bị chặn): tải về được zip nhưng `pip install` trượt; kiểm mạng rồi bấm lại. Bản đang chạy không bị đụng.
+  - kiem-cai trượt: hộp hiện dòng TRUOT đầu tiên; xem mục 5 để sửa, rồi bấm lại.
+  - Thư mục cha không ghi được: đặt bot trong thư mục có quyền ghi (ví dụ `C:\ZaloBot\ZaloBot-<bản>`), không đặt trong `Program Files`.
+- **Task Scheduler hay launchd tự đặt vẫn trỏ bản cũ:** cập nhật chỉ đổi hai biểu tượng; tác vụ tự lập lịch phải được admin sửa đường tới bản mới.
+- **Cập nhật từ bản chưa có tính năng này (trước v0.11.0)** phải làm tay một lần; sau đó mới dùng nút.
 
 ## 3. Điều cấm
 
@@ -122,6 +137,7 @@ Số bản dạng v0.X.Y: đợt thêm tính năng tăng X, đợt chỉ sửa l
 
 | Bản | Ngày | Thay đổi chính |
 |---|---|---|
+| v0.11.0 | 13/12/2026 | Tự cập nhật: báo bản mới (chấm đỏ cạnh số bản), nút Cập nhật tải bản từ GitHub Release, đối sha256, cài vào thư mục mới và tự khởi động lại; giữ 1 bản cũ, nút Quay về bản trước. Nút Tắt bot trên trang quản lý. |
 | v0.10.3 | 11/12/2026 | Sửa lỗi màn Thẻ vai: mục Thành viên không còn liệt kê nick bot; vẫn giữ Tin thử (máy) để đo vai. |
 | v0.10.2 | 11/12/2026 | Làm sạch: bỏ chuỗi lấy từ dữ liệu thật (mã nhóm, tên nhóm, tên máy) khỏi test và chú thích. Không đổi cách bot chạy. |
 | v0.10.1 | 11/12/2026 | Sửa lỗi: tin thử không `--gui` không còn làm thật thao tác trên Zalo (thả cảm xúc, thu hồi, bình chọn, đổi tên nhóm, thêm/xoá thành viên, ghi chú, ghim, kết bạn) và không đặt/xoá hẹn thật. Hoàn tác tuỳ biến không mất dữ liệu khi lỗi giữa chừng: chép bản chụp ra thư mục tạm rồi mới hoán đổi, lui không trọn thì giữ thư mục tạm và báo đường dẫn. |

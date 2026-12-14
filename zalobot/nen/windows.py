@@ -235,6 +235,17 @@ def bat_nen(argv, cwd, env, log):
                             creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP, close_fds=True)
 
 
+CREATE_BREAKAWAY_FROM_JOB = 0x01000000
+
+
+def bat_tach(argv, cwd, env, log):
+    """Tiến trình đổi bản (đợt 20, R1): THOÁT Job KILL_ON_JOB_CLOSE của bot để còn sống sau khi bot tắt. Job của bot đặt
+    JOB_OBJECT_LIMIT_BREAKAWAY_OK nên chỉ tiến trình sinh bằng cờ này mới thoát; Chrome, claude, MCP vẫn chết theo bot.
+    Không thoát được (Job ngoài cấm) thì ném OSError để người gọi giữ nguyên bot, không tắt."""
+    return subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                            creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB, close_fds=True)
+
+
 def cay_pid(pid):
     return [pid]  # cả cây đã ở trong Job KILL_ON_JOB_CLOSE của bot: tắt bot là tắt cả cây
 

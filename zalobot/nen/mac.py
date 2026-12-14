@@ -115,6 +115,11 @@ def bat_nen(argv, cwd, env, log):
     return subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True, close_fds=True)
 
 
+def bat_tach(argv, cwd, env, log):
+    """Tiến trình đổi bản (đợt 20): phiên riêng, bot tắt thì vẫn sống (cùng cách với bat_nen)."""
+    return subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True, close_fds=True)
+
+
 def cay_pid(pid):
     """[pid, con, cháu...] đọc qua libproc (không gọi ps: hộp cát cấm)."""
     import ctypes

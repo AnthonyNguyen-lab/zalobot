@@ -1,6 +1,7 @@
 import http.client
 import json
 import re
+import sys
 import threading
 
 import pytest
@@ -136,7 +137,8 @@ def test_d1_12_cookie_song_qua_khoi_dong_lai_chi_luu_ban_bam():
         gt = ck.split("=")[1].encode()
         for p in thu_muc.rglob("*"):
             if p.is_file():
-                assert gt not in p.read_bytes() and p.stat().st_mode & 0o077 == 0
+                assert gt not in p.read_bytes()
+                assert sys.platform == "win32" or p.stat().st_mode & 0o077 == 0  # Windows không có bit quyền kiểu POSIX (st_mode luôn 0o666); khoá bằng ACL thư mục dữ liệu
     finally:
         m2.dung()
 
