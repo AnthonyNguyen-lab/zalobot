@@ -1,8 +1,8 @@
 """Cửa chạy duy nhất của ZaloBot. Các ca --thu chỉ phân tuyến vào hàm thật của gói zalobot."""
 
 import base64
-import hashlib
 import json
+import logging
 import os
 import shutil
 import signal
@@ -10,7 +10,6 @@ import socket
 import sys
 import threading
 import time
-import unicodedata
 import uuid
 from pathlib import Path
 
@@ -340,7 +339,7 @@ def ca_chay_bot(v):
                              lay_tep=lambda link, f: media.lay_that(link, f, them=("127.0.0.1",)))  # đường tải thật; chỉ mở thêm loopback
     dem = {"goi_nao": 0, "tao_mcp": 0}
     nao_chay, mcp_tao = nao.chay_lo, app.may.cl.tao_mcp
-    app.may.cl.han_gio = han = v.get("han_lo") or app.may.cl.han_gio  # hạn mỗi lô (giây) đi qua ChayLo -> LoVao.han_gio như thật
+    app.may.cl.han_gio = v.get("han_lo") or app.may.cl.han_gio  # hạn mỗi lô (giây) đi qua ChayLo -> LoVao.han_gio như thật
     nao.chay_lo = lambda lo: dem.__setitem__("goi_nao", dem["goi_nao"] + 1) or nao_chay(lo)
     app.may.cl.tao_mcp = lambda *a, **k: dem.__setitem__("tao_mcp", dem["tao_mcp"] + 1) or mcp_tao(*a, **k)
     for x in v["thread"]:
@@ -597,8 +596,8 @@ def chay_bot():
                 kb = kiem_ban_dung_chung()
                 if kb.can_kiem_ngay():
                     kb.kiem()
-            except Exception:  # noqa: BLE001 - mạng hỏng không được làm chết vòng nền
-                pass
+            except Exception as e:  # noqa: BLE001 - mạng hỏng không được làm chết vòng nền
+                logging.getLogger("run").warning("kiem ban moi loi: %s", type(e).__name__)
             tat_bot.wait(60)
 
     threading.Thread(target=_vong_kiem_ban, daemon=True).start()

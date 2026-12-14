@@ -3,9 +3,7 @@ khởi động lại (W2); quay về bản trước (W3). Các hàm thuần (đ�
 
 Bố cục: mỗi bản một thư mục cạnh nhau trong `cha`; `cha/zalobot-ban.json` ghi {hien_tai, truoc, lan_cuoi}. Không đụng thư mục dữ liệu."""
 
-import json
 import os
-import re
 import secrets
 import shutil
 import subprocess
@@ -101,7 +99,7 @@ def _mo_mac_dinh(req, timeout=GIAY_TAI):
 
 def _doi_dich(url):
     """ZALOBOT_GH_TAI (bộ kiểm): https://github.com/... -> <giá trị>/...; host tải khác của GitHub -> <giá trị>/@<host>/..."""
-    goc = os.environ.get(GH_TAI)
+    goc = os.environ.get(GH_TAI) if cap_nhat.bo_kiem() else None
     if not goc:
         return url
     goc = goc.rstrip("/") + "/"
@@ -167,26 +165,6 @@ def tai(url, dich, toi_da, mo=None):
             r.close()
         return n
     raise LoiCapNhat("chuyển hướng quá %d lần" % TOI_DA_CHUYEN_HUONG)
-
-
-def lay_release(mo=None):
-    """GET releases/latest (chỉ đọc, không token) -> kết quả doc_release, hoặc ném LoiCapNhat."""
-    from zalobot import __version__
-
-    mo = mo or urllib.request.urlopen
-    url = cap_nhat._api_goc() + "/repos/" + cap_nhat.REPO + "/releases/latest"
-    req = urllib.request.Request(url, headers={"User-Agent": "ZaloBot/" + __version__, "Accept": "application/vnd.github+json"})
-    try:
-        with mo(req, timeout=10) as r:
-            than = r.read(cap_nhat.TOI_DA_JSON + 1)
-        if len(than) > cap_nhat.TOI_DA_JSON:
-            raise ValueError("qua lon")
-        ra = cap_nhat.doc_release(json.loads(than.decode("utf-8")))
-    except (OSError, ValueError) as e:
-        raise LoiCapNhat("không đọc được Release: %s" % type(e).__name__) from None
-    if ra is None:
-        raise LoiCapNhat("Release không đúng dạng")
-    return ra
 
 
 # ---------- W1: chuẩn bị bản mới ----------
@@ -308,7 +286,9 @@ class CapNhat:
         self.cha = Path(cha) if cha else None
         self.python_goc = python_goc
         self.chuyen = chuyen
-        self.lay = lay or lay_release
+        from zalobot import __version__
+
+        self.lay = lay or (lambda: cap_nhat.lay_release(mo, __version__))
         self.chay, self.mo = chay, mo
         self._khoa = threading.Lock()
         self.dang_chay, self.buoc, self.loi = False, "", ""
@@ -388,13 +368,10 @@ def cua_app(app):
 
 # ---------- W2: đổi bản và tự khởi động lại ----------
 
-MAU_VER = re.compile(r"__version__\s*=\s*[\x27\x22]([^\x27\x22]+)[\x27\x22]")
-
-
 def doc_ban_cua(thu_muc):
     """__version__ của một thư mục cài (đọc chữ, không import). Không đọc được thì chuỗi rỗng."""
     try:
-        m = MAU_VER.search((Path(thu_muc) / "zalobot" / "__init__.py").read_text(encoding="utf-8"))
+        m = cap_nhat.MAU_VERSION_ZIP.search((Path(thu_muc) / "zalobot" / "__init__.py").read_text(encoding="utf-8"))
     except OSError:
         return ""
     return m.group(1) if m else ""
@@ -545,7 +522,7 @@ def chay_doi_ban(pid_cu, cu, moi, chieu, chay=subprocess.run, cho=time.sleep, gi
         return 0
     log("bản mới không bật được (mã %s): %s" % (ma, ra[-200:]))
     _lenh(chay, [str(py_cua(moi)), str(moi / "run.py"), "--tat"], 60, cwd=str(moi))  # bản mới bật dở thì dọn trước khi bật lại bản cũ
-    mc, rc = _lenh(chay, [str(py_cua(cu)), str(cu / "run.py"), "--bat-nen"], GIAY_BAT_BAN_MOI, cwd=str(cu))
+    mc, _ = _lenh(chay, [str(py_cua(cu)), str(cu / "run.py"), "--bat-nen"], GIAY_BAT_BAN_MOI, cwd=str(cu))
     log("bật lại bản cũ %s: mã %s" % (cu.name, mc))
     _ghi_lan_cuoi(cha, ban, "truot", "bản mới không bật được" + ("" if mc == 0 else "; bản cũ cũng chưa bật lại được, mở lối tắt"))
     return 1

@@ -21,7 +21,6 @@ from zalobot.zalo import cau
 
 TIM_MODEL = re.compile(r"[A-Za-z0-9._\[\]-]{1,60}")
 QUYEN_DOT2 = quyen.CO  # tl, so, tc, bc, hs (tên cũ giữ cho khỏi đổi nơi dùng)
-LOC_NHOM = ("tat_ca", "dang_nghe", "chua_nghe", "rieng")
 
 
 def che(uid):
@@ -69,26 +68,26 @@ class DieuHanh:
         o = self.cau_hinh_nhom(thread)  # chat riêng chưa cấu hình: loại lấy từ nơi tin đầu tiên được thấy, không mặc định "nhóm"
         ra = []
         q = quote and self.db.hang("SELECT uid, msg_id, cli, gio, chu FROM tin WHERE thread=? AND msg_id=?", (str(thread), str(quote)))
-        for phan in [str(chu)]:  # một lần gửi = một tin, không chia, không trần độ dài (như AGS; Zalo tự xử lý tin dài)
-            with self.khoa_gui:
-                cli = self.cap.cap()
-                self.db.kv_dat("cli_cuoi", self.cap.cuoi)
-            self.so.ghi_so(thread, cli, phan, int(self.dong_ho() * 1000), cau.plain(phan))
-            nhan != "bot" and self.db.chay("UPDATE so_gui SET nhan=? WHERE cli=?", (nhan, str(cli)))
-            try:
-                self.cau.msg_id_cuoi = None
-                self.cau.send(thread, phan, o["loai"] == "nhom", cli, **({"quote": dict(q)} if q else {}))
-                self.so.gui_xong(cli, "da_gui", getattr(self.cau, "msg_id_cuoi", None))
-                ra.append(cli)
-            except cau.SendUnconfirmed as e:
-                self.so.gui_xong(cli, "chua_ro")
-                ph = getattr(self.cau, "phan_hoi_cuoi", None) or {}  # chỉ mã/lý do, không nội dung tin
-                logging.getLogger("dieu_hanh").warning(
-                    "send chua ro: %s ok=%s ma=%s loi=%s", e, ph.get("ok"), ph.get("ma"), str(ph.get("loi"))[:30])
-                raise
-            except cau.UnsafeSendError:
-                self.so.gui_xong(cli, "hong")
-                raise
+        phan = str(chu)  # một lần gửi = một tin, không chia, không trần độ dài (như AGS; Zalo tự xử lý tin dài)
+        with self.khoa_gui:
+            cli = self.cap.cap()
+            self.db.kv_dat("cli_cuoi", self.cap.cuoi)
+        self.so.ghi_so(thread, cli, phan, int(self.dong_ho() * 1000), cau.plain(phan))
+        nhan != "bot" and self.db.chay("UPDATE so_gui SET nhan=? WHERE cli=?", (nhan, str(cli)))
+        try:
+            self.cau.msg_id_cuoi = None
+            self.cau.send(thread, phan, o["loai"] == "nhom", cli, **({"quote": dict(q)} if q else {}))
+            self.so.gui_xong(cli, "da_gui", getattr(self.cau, "msg_id_cuoi", None))
+            ra.append(cli)
+        except cau.SendUnconfirmed as e:
+            self.so.gui_xong(cli, "chua_ro")
+            ph = getattr(self.cau, "phan_hoi_cuoi", None) or {}  # chỉ mã/lý do, không nội dung tin
+            logging.getLogger("dieu_hanh").warning(
+                "send chua ro: %s ok=%s ma=%s loi=%s", e, ph.get("ok"), ph.get("ma"), str(ph.get("loi"))[:30])
+            raise
+        except cau.UnsafeSendError:
+            self.so.gui_xong(cli, "hong")
+            raise
         return ra
 
     def hanh_dong(self, thread, cc, ts):
@@ -258,8 +257,8 @@ class DieuHanh:
             self._nhom_luc = self.dong_ho() + 600
             try:
                 self.dong_bo_nhom()
-            except Exception:  # noqa: BLE001 - đồng bộ nhóm hỏng không được làm sập vòng
-                pass
+            except Exception as e:  # noqa: BLE001 - đồng bộ nhóm hỏng không được làm sập vòng
+                logging.getLogger("dieu_hanh").warning("dong bo nhom loi: %s", type(e).__name__)
 
     def vong_hen(self):
         """Mỗi hen_vong giây: hẹn tới giờ vào lô của đúng thread (resume session nhóm). Đang Dừng thì để nguyên (im hoàn toàn).
@@ -378,8 +377,8 @@ class DieuHanh:
         return 200, {"ok": True, "bat": bat}
 
     def thread_biet(self):
-        r = {x[0] for x in self.db.cac_hang("SELECT thread FROM chats")} | {x[0] for x in self.db.cac_hang("SELECT thread FROM tin")}
-        r |= {x[0] for x in self.db.cac_hang("SELECT thread FROM dem_bo")}
+        r = {x[0] for x in self.db.cac_hang("SELECT thread FROM chats")} | {x[0] for x in self.db.cac_hang("SELECT DISTINCT thread FROM tin")}
+        r |= {x[0] for x in self.db.cac_hang("SELECT DISTINCT thread FROM dem_bo")}
         r |= {x[0][5:] for x in self.db.cac_hang("SELECT khoa FROM kv WHERE khoa LIKE 'nhom\\_%' ESCAPE '\\'")}
         return sorted(r)
 

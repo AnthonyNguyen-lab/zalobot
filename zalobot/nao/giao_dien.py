@@ -8,7 +8,6 @@ class LoVao:
     khoi: str
     cwd: str
     quyen: tuple = ()  # bộ quyền lô: tập con của (tl, so, tc)
-    thu_muc_chan: tuple = ()
     session: str = None
     model: str = ""
     mcp_config: str = ""

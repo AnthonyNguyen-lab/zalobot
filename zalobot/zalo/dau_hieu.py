@@ -5,7 +5,6 @@ from urllib.parse import urlparse
 
 URL_ZALO = "https://chat.zalo.me"
 APP_GOC = "#app-page"  # chỉ có sau khi đăng nhập xong
-DANH_SACH_HOI_THOAI = "#conversationList [anim-data-id]"
 HOST_API = re.compile(r"https://([a-z0-9-]+\.)*zalo\.me")
 WS_URL = re.compile(r"wss://([a-z0-9-]+\.)*zalo\.me([/?][!-~]*)?")
 MA_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")

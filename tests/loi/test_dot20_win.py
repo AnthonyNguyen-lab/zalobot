@@ -72,6 +72,7 @@ def moi_truong(monkeypatch, zip_b=None, sha_chu=None, ban=BAN, chuyen_huong=Fals
     ten = "ZaloBot-%s.zip" % ban
     sha = sha_chu if sha_chu is not None else "%s  %s\n" % (hashlib.sha256(z).hexdigest(), ten)
     may = MayGia({ten: z, ten + ".sha256": sha.encode()})
+    monkeypatch.setenv("ZALOBOT_BO_KIEM", "1")
     monkeypatch.setenv(doi_ban.GH_TAI, may.url)
     tt = cap_nhat.doc_release({"tag_name": "v" + ban, "body": "", "assets": [
         {"name": ten, "browser_download_url": TIEN_TO.replace(BAN, ban) + ten},

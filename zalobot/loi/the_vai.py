@@ -9,6 +9,7 @@ Thành viên lấy từ group_members_info (app.ho_so_nhom). uid KHÔNG ra trang
 
 import hashlib
 import json
+import logging
 import re
 import time
 
@@ -108,7 +109,8 @@ def thanh_vien(app, thread):
     không liệt kê nick bot như một thành viên; uid "thu-may" (tin thử máy) GIỮ để còn đo vai. bot_uid rỗng/chưa đăng nhập thì không lọc."""
     try:
         ds = json.loads(app.ho_so_nhom(thread))
-    except Exception:  # noqa: BLE001 - không có thành viên thì vẫn sửa được các ô khác
+    except Exception as e:  # noqa: BLE001 - không có thành viên thì vẫn sửa được các ô khác
+        logging.getLogger("the_vai").warning("ho_so_nhom loi: %s", type(e).__name__)
         ds = []
     ra, map_ = [], {}
     for p in ds:

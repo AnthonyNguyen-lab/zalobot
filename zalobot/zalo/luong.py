@@ -359,13 +359,6 @@ class BoDoc:
             out.append(self.tin.popleft())
         return out
 
-    def suc_khoe(self, dang_nhap_luc=None, gio_im=600, gio_khong_khoa=60):
-        """(ok, mã): '', thieu_khoa, giai_ma_hong, im. Không phải căn cứ để mở lại Chrome (chỉ ket_noi=mat mới mở lại)."""
-        bay_gio = self.dong_ho()
-        if self._khoa is None and dang_nhap_luc is not None and bay_gio - dang_nhap_luc >= gio_khong_khoa:
-            return False, "thieu_khoa"
-        return True, ""
-
 
 def moc_websocket(bo_doc):
     """Hàm cho page.on('websocket'): chỉ gắn móc cho URL *.zalo.me; không mở, không gửi gì."""

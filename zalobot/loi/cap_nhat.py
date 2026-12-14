@@ -151,7 +151,6 @@ def _ten_hop_le_zip(ten):
 
 def giai_zip_an_toan(duong_zip, dich, ban):
     """Giải zip an toàn vào thư mục `dich` (chưa được tồn tại). Mọi lỗi đều thành LoiCapNhat."""
-    import os
     import shutil
     import zipfile
     from pathlib import Path
@@ -258,8 +257,35 @@ NHIP_LOI = 3600      # giây: mạng hỏng thì vòng nền thử lại tối �
 TOI_DA_JSON = 1 << 20
 
 
+def bo_kiem():
+    """Bộ kiểm phải BẬT CỜ này mới được đổi địa chỉ GitHub; thiếu cờ thì mọi biến ZALOBOT_GH_* bị bỏ qua."""
+    return os.environ.get("ZALOBOT_BO_KIEM") == "1"
+
+
 def _api_goc():
+    if not bo_kiem():
+        return API_MAC_DINH
     return (os.environ.get("ZALOBOT_GH_API") or API_MAC_DINH).rstrip("/")
+
+
+def lay_release(mo=None, ban_hien=""):
+    """GET releases/latest (chỉ đọc, không token) -> kết quả doc_release, hoặc ném LoiCapNhat.
+    Chỗ DUY NHẤT gọi GitHub Releases API (KiemBan.kiem và CapNhat đều đi qua đây)."""
+    mo = mo or urllib.request.urlopen
+    url = _api_goc() + "/repos/" + REPO + "/releases/latest"
+    req = urllib.request.Request(url, headers={"User-Agent": "ZaloBot/" + str(ban_hien or ""),
+                                              "Accept": "application/vnd.github+json"})
+    try:
+        with mo(req, timeout=10) as r:
+            than = r.read(TOI_DA_JSON + 1)
+        if len(than) > TOI_DA_JSON:
+            raise ValueError("qua lon")
+        ra = doc_release(json.loads(than.decode("utf-8")))
+    except (OSError, ValueError) as e:
+        raise LoiCapNhat("không đọc được Release: %s" % type(e).__name__) from None
+    if ra is None:
+        raise LoiCapNhat("Release không đúng dạng")
+    return ra
 
 
 class KiemBan:
@@ -284,16 +310,7 @@ class KiemBan:
             self.lan_thu = now
             ra = {"co_moi": False, "ban": None, "ghi_chu": "", "cap_nhat_duoc": False, "loi": None, "luc": int(now)}
             try:
-                url = _api_goc() + "/repos/" + REPO + "/releases/latest"
-                req = urllib.request.Request(url, headers={
-                    "User-Agent": "ZaloBot/" + self.ban_hien,
-                    "Accept": "application/vnd.github+json"})
-                with self.mo(req, timeout=10) as r:
-                    than = r.read(TOI_DA_JSON + 1)
-                if len(than) > TOI_DA_JSON:
-                    raise ValueError("qua lon")
-                d = json.loads(than.decode("utf-8"))
-                rel = doc_release(d)
+                rel = lay_release(self.mo, self.ban_hien)
                 if rel is None:
                     ra["loi"] = "Release không đúng dạng"
                     logging.getLogger("cap_nhat").info("kiem ban moi: release sai dang")

@@ -24,6 +24,9 @@ CAN_QUYEN = {"send": "tl", "react": "tl", "undo": "tl", "messages": "tc", "group
              **{c: "cau_hinh" for c in CAU_HINH}}
 KHOA_CAM = {"threadid", "thread", "group", "groupid", "chatid", "uid", "files", "file"}
 TOI_DA_HEN_LO, TOI_DA_LO, TOI_DA_TEP, RATE_MAC_DINH, RATE_DOC_MAC_DINH = 5, 5, 5, 20, 0  # đọc không trần (như AGS)
+GIAY_CUA_SO = 60      # cửa sổ đếm của rate gửi/đọc, tin trùng, sai thẻ, tin tay
+GIAY_LO_CHET = 600    # lô đóng quá chừng này thì bỏ khỏi self.lo (thẻ vào tập thẻ chết, trần TRAN_THE_CHET)
+TRAN_THE_CHET = 1000
 
 
 def chuan(s):
@@ -35,6 +38,7 @@ class Ep:
         self.the_he, self.rate = the_he, RATE_MAC_DINH if rate_send is None else rate_send
         self.rate_doc, self.doc = RATE_DOC_MAC_DINH if rate_doc is None else rate_doc, []  # ZALO_RATE_READN: mặc định 0 = không trần
         self.lo, self.tin_cua, self.tin_tay, self.sai_the, self.khoa_den, self.gui = {}, set(), [], [], -1, []
+        self.the_chet = {}  # thẻ của lô đã dọn khỏi self.lo (trần TRAN_THE_CHET)
         self.co_tin = lambda thread, msg_id: (thread, msg_id) in self.tin_cua  # chạy thật: Tram thay bằng tra bảng tin
         self.co_gui = lambda thread, msg_id: False  # tin do bot gửi (có trong so_gui); Tram thay bằng tra sổ
         self.dem_lenh = lambda loai, giay: 0  # số lệnh ts/kb/qt đã chạy trong `giay` giây qua (toàn bot); Tram thay bằng tra DB
@@ -46,20 +50,43 @@ class Ep:
         self.lo[the] = {"admin": admin, "hen": 0, "id": id_, "thread": thread, "quyen": set(quyen), "the_he": the_he, "bat": bat,
                         "reply": False, "dong": False, "n": 0, "doi": 0}
 
-    def dong_lo(self, id_):
+    def dong_lo(self, id_, t=0.0):
+        """Đóng lô. `t` là giờ đóng (dùng để dọn lô chết sau GIAY_LO_CHET); không truyền thì coi như đóng từ đầu."""
         for lo in self.lo.values():
             if lo["id"] == id_:
-                lo["dong"] = True
+                lo["dong"], lo["dung_luc"] = True, t
+
+    def _don(self, t):
+        """Cắt mọi danh sách đếm theo cửa sổ GIAY_CUA_SO: Ep sống suốt phiên, không được phình.
+        tin_tay giữ cửa sổ RIÊNG: một mục còn hiệu lực khi lô đang mở của nó chưa đóng (bắt đầu từ lúc lô mở)."""
+        self.sai_the = [s for s in self.sai_the if t - s < GIAY_CUA_SO]  # khoá kênh vẫn tính trên danh sách đã cắt
+        self.doc = [s for s in self.doc if t - s < GIAY_CUA_SO]
+        self.gui = [x for x in self.gui if t - x[0] < GIAY_CUA_SO]
+        self.tin_tay = [x for x in self.tin_tay if t - x[0] < GIAY_CUA_SO
+                        or any(not lo["dong"] and lo["bat"] <= x[0] <= t for lo in self.lo.values())]
+
+    def _don_lo_chet(self, t, the, lo):
+        """Lô đóng đã quá GIAY_LO_CHET: bỏ khỏi self.lo, nhớ thẻ vào tập thẻ chết (trần TRAN_THE_CHET) để vẫn trả the_chet."""
+        if not lo["dong"] or t - lo.get("dung_luc", 0.0) <= GIAY_LO_CHET:
+            return lo
+        self.lo.pop(the, None)
+        self.the_chet[the] = None
+        while len(self.the_chet) > TRAN_THE_CHET:
+            self.the_chet.pop(next(iter(self.the_chet)))
+        return None
 
     def goi(self, t, the, cong_cu, tham_so):
+        self._don(t)
         if t < self.khoa_den:
             return "khoa_kenh"
         lo = self.lo.get(the)
+        if lo is not None:
+            lo = self._don_lo_chet(t, the, lo)
         if lo is None or lo["dong"] or lo["the_he"] != self.the_he:
-            self.sai_the = [s for s in self.sai_the if t - s < 60] + [t]
+            self.sai_the.append(t)
             if len(self.sai_the) >= 5:
                 self.khoa_den, self.sai_the = t + 120, []
-            return "the_sai" if lo is None else "the_chet"
+            return "the_chet" if (lo is not None or the in self.the_chet) else "the_sai"
         if cong_cu not in CONG_CU and cong_cu not in CAU_HINH:
             return "khong_co_cong_cu"
         can = CAN_QUYEN.get(cong_cu)
@@ -212,14 +239,14 @@ def chay_ca(v):
         elif k == "dung":
             e.the_he += 1
         elif k == "dong_lo":
-            e.dong_lo(ev["lo"])
+            e.dong_lo(ev["lo"], ev["t"])
         elif k == "tin_tay":
             e.tin_tay.append((ev["t"], ev["thread"]))
     return {"ket_qua": ra}
 
 
 def rate_tu_env(gia_tri, mac_dinh=RATE_MAC_DINH):
-    """ZALO_RATE_SEND (mặc định 20) / ZALO_RATE_READN (mặc định 60): số nguyên >= 0 (0 = tắt);
+    """ZALO_RATE_SEND (mặc định 20) / ZALO_RATE_READN (mặc định 0 = không trần): số nguyên >= 0 (0 = tắt);
     rỗng, chữ hay số âm → mặc định, không bao giờ tự tắt."""
     try:
         n = int(str(gia_tri).strip())

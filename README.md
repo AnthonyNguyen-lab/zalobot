@@ -51,6 +51,14 @@ Lệnh dưới đây cho mac; trên Windows thay `.venv/bin/python` bằng `.ven
 
 Dữ liệu nằm ngoài thư mục dự án nên được giữ nguyên.
 
+**Đã clone trước v0.10.2?** Từ v0.10.2 repo công khai làm lại lịch sử, nên `git pull` báo lỗi `refusing to merge unrelated histories`. Làm tay một lần:
+1. Tắt bot (`run.py --tat`, Windows: `ZaloBot-Tat.bat`).
+2. Tải `ZaloBot-<bản>.zip` và tệp `.sha256` ở trang Releases, đối sha256, giải vào thư mục mới cạnh thư mục cũ, đặt tên `ZaloBot-<bản>` (ví dụ `C:\ZaloBot\ZaloBot-0.11.2`). Thư mục cha phải ghi được.
+3. Trong thư mục mới: tạo `.venv`, `pip install -r requirements.lock`, `run.py --kiem-cai tat-ca` (mọi dòng PASS), `run.py --tao-loi-tat` (biểu tượng trỏ sang bản mới), rồi bật bot.
+4. Dữ liệu nằm ngoài thư mục dự án nên giữ nguyên. Thư mục cũ xoá được khi bản mới chạy ổn.
+
+Từ lần sau dùng nút Cập nhật trên trang (xem `CAI-DAT.md` mục 2d).
+
 ## Đổi cấu hình bằng lời (chat với agent)
 
 Hai chỗ nói được, cùng một bộ việc: đổi nơi nghe, phiên, quyền, model, vai, cách nói, tệp luật.
@@ -98,6 +106,7 @@ Số bản dạng v0.X.Y: đợt thêm tính năng tăng X, đợt chỉ sửa l
 
 | Bản | Ngày | Thay đổi chính |
 |---|---|---|
+| v0.11.2 | 14/12/2026 | Dọn mã sau rà soát độc lập (không đổi tính năng): bỏ mã thừa, thêm index cơ sở dữ liệu, giới hạn bộ nhớ kênh MCP, ghi loại lỗi vào nhật ký; zip phát hành không còn công cụ đo; nút Tắt bot ở thanh bên nổi hơn (có chữ "Tắt"); README thêm cách cập nhật cho người clone trước v0.10.2. |
 | v0.11.1 | 14/12/2026 | Bản đo tự cập nhật, không đổi tính năng. |
 | v0.11.0 | 13/12/2026 | Tự cập nhật: báo bản mới (chấm đỏ cạnh số bản), nút Cập nhật tải bản từ GitHub Release, đối sha256, cài vào thư mục mới và tự khởi động lại; giữ 1 bản cũ, nút Quay về bản trước. Nút Tắt bot trên trang quản lý. |
 | v0.10.3 | 11/12/2026 | Sửa lỗi màn Thẻ vai: mục Thành viên không còn liệt kê nick bot; vẫn giữ Tin thử (máy) để đo vai. |

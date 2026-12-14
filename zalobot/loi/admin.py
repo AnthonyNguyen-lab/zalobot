@@ -63,12 +63,11 @@ class Admin:
 
 
 def chay_ca(v):
-    a, uv, ma_cu = Admin(v["bot_uid"]), [], None
+    a, uv = Admin(v["bot_uid"]), []
     for e in sorted(v["su_kien"], key=lambda x: x["t"]):
         k = e["loai"]
         if k == "sinh_ma":
             a.sinh(e["t"], e["ma"])
-            ma_cu = None
         elif k == "tin":
             a.tin(e["t"], e["uid"], e["thread_loai"], e["chu"], e["gio"], e.get("msg_id"))
         elif k == "xac_nhan":

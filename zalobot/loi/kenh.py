@@ -55,7 +55,7 @@ class Tram:
     def dong_lo(self, id_):
         """Đóng lô, trả {"gui": [{"thread","chu"}], "tu_choi": [mã], "loc": số}."""
         with self.khoa:
-            self.ep.dong_lo(id_)
+            self.ep.dong_lo(id_, self.dong_ho())
             g = self.ghi.pop(id_, {"gui": [], "tu_choi": [], "loc": 0, "cli": [], "dau": None, "cc": []})
             g["dung"] = g.get("dung") or g.get("the_he", self.ep.the_he) != self.ep.the_he
             return g
@@ -63,14 +63,14 @@ class Tram:
     def chet_the(self, id_):
         """Làm thẻ lô chết NGAY (mọi lệnh sau đó bị từ chối), chưa lấy kết quả: gọi trước khi dừng cả cây tiến trình của lô."""
         with self.khoa:
-            self.ep.dong_lo(id_)
+            self.ep.dong_lo(id_, self.dong_ho())
 
     def dung_thread(self, thread):
         """Tắt phiên: đóng mọi lô của thread (thẻ chết, mọi lệnh sau đó bị từ chối)."""
         with self.khoa:
             for lo in self.ep.lo.values():
                 if lo["thread"] == str(thread):
-                    lo["dong"] = True
+                    lo["dong"], lo["dung_luc"] = True, self.dong_ho()
                     if lo["id"] in self.ghi:
                         self.ghi[lo["id"]]["tat"] = True
 
